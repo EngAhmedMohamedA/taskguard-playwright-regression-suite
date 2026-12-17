@@ -80,4 +80,4 @@ async function openRolePage(browser: Browser, role: 'admin' | 'member'): Promise
   return page;
 }
 
-export { expect };\n
+export { expect };
