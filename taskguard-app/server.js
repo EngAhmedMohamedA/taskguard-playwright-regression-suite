@@ -444,7 +444,8 @@ const server = http.createServer(async (req, res) => {
     if (path === '/') return sendHtml(res, 200, dashboardPage(user));
     if (path === '/tasks') return sendHtml(res, 200, tasksPage(user));
     if (path === '/admin/users') {
-      return user.role === 'admin' ? sendHtml(res, 200, usersPage(user)) : sendHtml(res, 403, deniedPage(user));
+      const isAdministrator = user.role === 'admin';
+      return isAdministrator ? sendHtml(res, 200, usersPage(user)) : sendHtml(res, 403, deniedPage(user));
     }
     return sendHtml(res, 404, layout(user, 'Not found', '<h1>Page not found</h1>'));
   } catch (error) {
