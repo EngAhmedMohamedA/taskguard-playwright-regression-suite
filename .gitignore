@@ -1,0 +1,11 @@
+# Playwright sessions: cookies and tokens, never commit
+playwright/.auth/
+
+# Generated on every test run
+test-results/
+playwright-report/
+
+# Installed packages, restored by npm install
+node_modules/
+
+.env

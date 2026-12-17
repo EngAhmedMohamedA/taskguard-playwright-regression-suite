@@ -1,0 +1,130 @@
+name: Playwright CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run API project
+        run: npx playwright test --project=api
+        env:
+          BASE_URL: ${{ vars.BASE_URL }}
+          TASKGUARD_ADMIN_EMAIL: ${{ secrets.TASKGUARD_ADMIN_EMAIL }}
+          TASKGUARD_ADMIN_PASSWORD: ${{ secrets.TASKGUARD_ADMIN_PASSWORD }}
+          TASKGUARD_MEMBER_EMAIL: ${{ secrets.TASKGUARD_MEMBER_EMAIL }}
+          TASKGUARD_MEMBER_PASSWORD: ${{ secrets.TASKGUARD_MEMBER_PASSWORD }}
+      - name: Upload API HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-api
+          path: playwright-report/
+          retention-days: 14
+      - name: Upload API failure evidence
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-api
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ui-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Run UI project
+        run: npx playwright test --project=ui
+        env:
+          BASE_URL: ${{ vars.BASE_URL }}
+          TASKGUARD_ADMIN_EMAIL: ${{ secrets.TASKGUARD_ADMIN_EMAIL }}
+          TASKGUARD_ADMIN_PASSWORD: ${{ secrets.TASKGUARD_ADMIN_PASSWORD }}
+          TASKGUARD_MEMBER_EMAIL: ${{ secrets.TASKGUARD_MEMBER_EMAIL }}
+          TASKGUARD_MEMBER_PASSWORD: ${{ secrets.TASKGUARD_MEMBER_PASSWORD }}
+      - name: Upload UI HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-ui
+          path: playwright-report/
+          retention-days: 14
+      - name: Upload UI failure evidence
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-ui
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish-report:
+    needs: [api-tests, ui-tests]
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download UI HTML report
+        uses: actions/download-artifact@v4
+        with:
+          name: playwright-report-ui
+          path: site
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy report to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  quality-gate:
+    needs: [api-tests, ui-tests]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require both test jobs to pass
+        env:
+          API_RESULT: ${{ needs.api-tests.result }}
+          UI_RESULT: ${{ needs.ui-tests.result }}
+        run: |
+          echo "api-tests: ${API_RESULT}"
+          echo "ui-tests: ${UI_RESULT}"
+          test "${API_RESULT}" = "success" && test "${UI_RESULT}" = "success"

@@ -1,0 +1,22 @@
+{
+  "name": "taskguard-playwright-regression-suite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright and TypeScript regression suite for the TaskGuard practice app",
+  "scripts": {
+    "test": "playwright test",
+    "test:setup": "playwright test --project=setup",
+    "test:smoke": "playwright test --project=ui --grep @smoke",
+    "test:regression": "playwright test --project=ui",
+    "test:api": "playwright test --project=api",
+    "test:stability": "playwright test --project=ui --repeat-each=5 --workers=4",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.2",
+    "typescript": "^7.0.2"
+  }
+}

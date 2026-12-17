@@ -1,0 +1,23 @@
+# TaskGuard practice app for the AMIT Playwright course
+# Start:  docker compose up -d      Stop:  docker compose down
+# Run these commands from the folder that contains this file.
+services:
+  taskguard:
+    build: .
+    image: taskguard-app:local
+    ports:
+      # Host port 3000 by default. If it is busy: TASKGUARD_PORT=3001 docker compose up -d
+      - '${TASKGUARD_PORT:-3000}:3000'
+    environment:
+      PORT: '3000'
+      TASKGUARD_ADMIN_EMAIL: ${TASKGUARD_ADMIN_EMAIL:?Set the test account variables in .env}
+      TASKGUARD_ADMIN_PASSWORD: ${TASKGUARD_ADMIN_PASSWORD:?Set the test account variables in .env}
+      TASKGUARD_MEMBER_EMAIL: ${TASKGUARD_MEMBER_EMAIL:?Set the test account variables in .env}
+      TASKGUARD_MEMBER_PASSWORD: ${TASKGUARD_MEMBER_PASSWORD:?Set the test account variables in .env}
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 3s
+    restart: unless-stopped
