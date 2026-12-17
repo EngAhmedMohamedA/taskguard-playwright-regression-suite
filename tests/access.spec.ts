@@ -13,7 +13,7 @@ test('member does not see the Users link @regression', async ({ page }) => {
 
 test('member is denied access to the admin users page @regression', async ({ page }) => {
   await page.goto('/admin/users');
-  await expect(page.getByRole('heading', { name: 'Access denied' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible();
 });
 
 test('admin can open the Users page @smoke', async ({ adminPage }) => {
