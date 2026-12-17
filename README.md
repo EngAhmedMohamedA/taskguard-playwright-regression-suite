@@ -16,7 +16,7 @@ Set the variables in `.env.example` in your terminal session. Keep the values pr
 node taskguard-app/server.js
 ```
 
-The app listens on `http://127.0.0.1:3000`. Stop it with Ctrl+C.
+The app listens locally. Stop it with Ctrl+C.
 
 ## Install and run the suite
 
